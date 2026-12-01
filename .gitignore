@@ -1,0 +1,30 @@
+# Build-Ausgaben
+/build/
+/out/
+/install/
+CMakeUserPresets.json
+
+# Compiler-Erzeugnisse
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.pdb
+*.ilk
+
+# Abdeckung
+*.gcno
+*.gcda
+*.gcov
+coverage*.info
+
+# Editoren und Betriebssysteme
+.vs/
+.idea/
+.DS_Store
+Thumbs.db

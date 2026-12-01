@@ -1,0 +1,10 @@
+# Textdateien im Repository mit LF speichern und auschecken.
+* text=auto eol=lf
+
+# Referenzstand Byte für Byte erhalten (Originale haben CRLF-Zeilenenden).
+# Ohne diese Zeile würde Git die Zeilenenden umschreiben und die
+# SHA-256-Prüfsummen würden nicht mehr stimmen.
+reference/bibliothek-c/** -text -diff -merge
+
+*.png binary
+*.cdb binary

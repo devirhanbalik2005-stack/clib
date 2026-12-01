@@ -1,0 +1,95 @@
+# Build und Tests auf Windows, Linux und macOS.
+# Jeder Job fuehrt ein Workflow-Preset aus CMakePresets.json aus:
+# konfigurieren, bauen, testen.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.preset }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [linux-gcc, linux-clang, linux-asan, linux-coverage, linux-shared]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge installieren
+        run: sudo apt-get update && sudo apt-get install -y ninja-build lcov
+      - name: CMake-Version
+        run: cmake --version
+      - name: Bauen und testen
+        run: cmake --workflow --preset ${{ matrix.preset }}
+      - name: Abdeckungsbericht
+        if: matrix.preset == 'linux-coverage'
+        run: |
+          lcov --capture --directory build/linux-coverage --output-file coverage.info \
+               --ignore-errors mismatch,unused
+          lcov --remove coverage.info '/usr/*' '*/tests/selftest/*' --output-file coverage.info \
+               --ignore-errors unused
+          lcov --list coverage.info
+      - name: Abdeckungsbericht hochladen
+        if: matrix.preset == 'linux-coverage'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.info
+          retention-days: 14
+
+  windows-msvc:
+    name: Windows (MSVC 2022)
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bauen und testen
+        run: cmake --workflow --preset win-msvc
+
+  windows-mingw:
+    name: Windows (MSYS2 UCRT64 GCC)
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+      - name: Bauen und testen
+        run: cmake --workflow --preset win-mingw
+
+  macos:
+    name: macOS (AppleClang)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge installieren
+        run: brew install ninja
+      - name: Bauen und testen
+        run: cmake --workflow --preset macos
+
+  reference:
+    name: Referenzstand
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pruefsummen mit sha256sum (unabhaengig von CMake)
+        working-directory: reference/bibliothek-c
+        run: sha256sum --check --strict SHA256SUMS

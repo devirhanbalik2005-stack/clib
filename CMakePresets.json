@@ -1,0 +1,117 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "installDir": "${sourceDir}/build/${presetName}-install",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CLIB_BUILD_TESTS": "ON",
+        "CLIB_BUILD_EXAMPLES": "ON",
+        "CLIB_BUILD_SELFTEST": "ON",
+        "CLIB_WARNINGS_AS_ERRORS": "ON"
+      }
+    },
+    {
+      "name": "linux-base",
+      "hidden": true,
+      "inherits": "base",
+      "generator": "Ninja",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" }
+    },
+    {
+      "name": "linux-gcc",
+      "displayName": "Linux GCC",
+      "inherits": "linux-base",
+      "cacheVariables": { "CMAKE_C_COMPILER": "gcc" }
+    },
+    {
+      "name": "linux-clang",
+      "displayName": "Linux Clang",
+      "inherits": "linux-base",
+      "cacheVariables": { "CMAKE_C_COMPILER": "clang" }
+    },
+    {
+      "name": "linux-asan",
+      "displayName": "Linux Clang + AddressSanitizer/UBSan",
+      "inherits": "linux-base",
+      "cacheVariables": { "CMAKE_C_COMPILER": "clang", "CLIB_SANITIZERS": "ON" }
+    },
+    {
+      "name": "linux-coverage",
+      "displayName": "Linux GCC + gcov",
+      "inherits": "linux-base",
+      "cacheVariables": { "CMAKE_C_COMPILER": "gcc", "CLIB_COVERAGE": "ON" }
+    },
+    {
+      "name": "linux-shared",
+      "displayName": "Linux GCC, Shared Libraries",
+      "inherits": "linux-base",
+      "cacheVariables": { "CMAKE_C_COMPILER": "gcc", "CLIB_BUILD_SHARED": "ON" }
+    },
+    {
+      "name": "macos",
+      "displayName": "macOS AppleClang",
+      "inherits": "base",
+      "generator": "Ninja",
+      "cacheVariables": { "CMAKE_C_COMPILER": "cc" },
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" }
+    },
+    {
+      "name": "win-mingw",
+      "displayName": "Windows MSYS2 UCRT64 GCC",
+      "inherits": "base",
+      "generator": "Ninja",
+      "cacheVariables": { "CMAKE_C_COMPILER": "gcc" },
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+    },
+    {
+      "name": "win-msvc",
+      "displayName": "Windows Visual Studio 2022",
+      "inherits": "base",
+      "generator": "Visual Studio 17 2022",
+      "architecture": { "value": "x64", "strategy": "set" },
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "linux-gcc", "configurePreset": "linux-gcc" },
+    { "name": "linux-clang", "configurePreset": "linux-clang" },
+    { "name": "linux-asan", "configurePreset": "linux-asan" },
+    { "name": "linux-coverage", "configurePreset": "linux-coverage" },
+    { "name": "linux-shared", "configurePreset": "linux-shared" },
+    { "name": "macos", "configurePreset": "macos" },
+    { "name": "win-mingw", "configurePreset": "win-mingw" },
+    { "name": "win-msvc", "configurePreset": "win-msvc", "configuration": "Debug" }
+  ],
+  "testPresets": [
+    {
+      "name": "test-base",
+      "hidden": true,
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": false }
+    },
+    { "name": "linux-gcc", "inherits": "test-base", "configurePreset": "linux-gcc" },
+    { "name": "linux-clang", "inherits": "test-base", "configurePreset": "linux-clang" },
+    { "name": "linux-asan", "inherits": "test-base", "configurePreset": "linux-asan" },
+    { "name": "linux-coverage", "inherits": "test-base", "configurePreset": "linux-coverage" },
+    { "name": "linux-shared", "inherits": "test-base", "configurePreset": "linux-shared" },
+    { "name": "macos", "inherits": "test-base", "configurePreset": "macos" },
+    { "name": "win-mingw", "inherits": "test-base", "configurePreset": "win-mingw" },
+    { "name": "win-msvc", "inherits": "test-base", "configurePreset": "win-msvc", "configuration": "Debug" }
+  ],
+  "workflowPresets": [
+    { "name": "linux-gcc", "steps": [ { "type": "configure", "name": "linux-gcc" }, { "type": "build", "name": "linux-gcc" }, { "type": "test", "name": "linux-gcc" } ] },
+    { "name": "linux-clang", "steps": [ { "type": "configure", "name": "linux-clang" }, { "type": "build", "name": "linux-clang" }, { "type": "test", "name": "linux-clang" } ] },
+    { "name": "linux-asan", "steps": [ { "type": "configure", "name": "linux-asan" }, { "type": "build", "name": "linux-asan" }, { "type": "test", "name": "linux-asan" } ] },
+    { "name": "linux-coverage", "steps": [ { "type": "configure", "name": "linux-coverage" }, { "type": "build", "name": "linux-coverage" }, { "type": "test", "name": "linux-coverage" } ] },
+    { "name": "linux-shared", "steps": [ { "type": "configure", "name": "linux-shared" }, { "type": "build", "name": "linux-shared" }, { "type": "test", "name": "linux-shared" } ] },
+    { "name": "macos", "steps": [ { "type": "configure", "name": "macos" }, { "type": "build", "name": "macos" }, { "type": "test", "name": "macos" } ] },
+    { "name": "win-mingw", "steps": [ { "type": "configure", "name": "win-mingw" }, { "type": "build", "name": "win-mingw" }, { "type": "test", "name": "win-mingw" } ] },
+    { "name": "win-msvc", "steps": [ { "type": "configure", "name": "win-msvc" }, { "type": "build", "name": "win-msvc" }, { "type": "test", "name": "win-msvc" } ] }
+  ]
+}

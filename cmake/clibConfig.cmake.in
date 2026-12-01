@@ -1,0 +1,23 @@
+@PACKAGE_INIT@
+
+# Paketdatei fuer find_package(clib [COMPONENTS <module...>]).
+
+set(_clib_available_components "@CLIB_PACKAGE_COMPONENTS@")
+
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/clibTargets.cmake")
+    include("${CMAKE_CURRENT_LIST_DIR}/clibTargets.cmake")
+endif()
+
+foreach(_clib_component IN LISTS clib_FIND_COMPONENTS)
+    if(_clib_component IN_LIST _clib_available_components
+       AND TARGET clib::${_clib_component})
+        set(clib_${_clib_component}_FOUND TRUE)
+    else()
+        set(clib_${_clib_component}_FOUND FALSE)
+    endif()
+endforeach()
+
+check_required_components(clib)
+
+unset(_clib_component)
+unset(_clib_available_components)

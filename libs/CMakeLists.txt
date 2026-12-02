@@ -1,5 +1,5 @@
 # Bibliotheken in Abhaengigkeitsreihenfolge einbinden (unten zuerst).
-# Ein Modul wird nur eingebunden, wenn sein Ordner existiert (ab AP 2)
+# Ein Modul wird nur eingebunden, wenn sein Ordner existiert
 # und CLIB_WITH_<modul> nicht ausgeschaltet ist.
 
 foreach(module IN LISTS CLIB_KNOWN_MODULES)

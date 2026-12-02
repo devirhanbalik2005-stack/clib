@@ -13,7 +13,9 @@
         "CLIB_BUILD_TESTS": "ON",
         "CLIB_BUILD_EXAMPLES": "ON",
         "CLIB_BUILD_SELFTEST": "ON",
-        "CLIB_WARNINGS_AS_ERRORS": "ON"
+        "CLIB_WARNINGS_AS_ERRORS": "ON",
+        "CLIB_BUILD_TOOLS": "ON",
+        "CLIB_ALLOCATOR_TRACKING": "ON"
       }
     },
     {

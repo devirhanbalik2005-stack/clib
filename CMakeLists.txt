@@ -23,7 +23,7 @@ if(CLIB_BUILD_TESTS)
     enable_testing()
 endif()
 
-# Bibliotheken (ab AP 2). Reihenfolge = Abhaengigkeitsreihenfolge.
+# Bibliotheken in Abhaengigkeitsreihenfolge.
 add_subdirectory(libs)
 
 if(CLIB_BUILD_TESTS)

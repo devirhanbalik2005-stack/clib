@@ -1,0 +1,28 @@
+/* Automatisch erzeugt von CMake (clib_add_library). Nicht bearbeiten.
+ *
+ * CLIB_@CLIB_MODULE_UPPER@_API markiert jede oeffentliche Funktion der Bibliothek
+ * "@CLIB_MODULE_NAME@". Bei Shared-Builds exportiert die Bibliothek selbst ihre
+ * Symbole (CLIB_BUILDING_@CLIB_MODULE_UPPER@), alle Nutzer importieren sie.
+ * Jede Bibliothek hat ein eigenes Makro, damit eine Bibliothek, die eine andere
+ * nutzt, deren Funktionen importiert und nicht faelschlich exportiert.
+ */
+#ifndef CLIB_GENERATED_@CLIB_MODULE_UPPER@_EXPORT_H
+#define CLIB_GENERATED_@CLIB_MODULE_UPPER@_EXPORT_H
+
+#if defined(CLIB_SHARED)
+#  if defined(_WIN32) || defined(__CYGWIN__)
+#    if defined(CLIB_BUILDING_@CLIB_MODULE_UPPER@)
+#      define CLIB_@CLIB_MODULE_UPPER@_API __declspec(dllexport)
+#    else
+#      define CLIB_@CLIB_MODULE_UPPER@_API __declspec(dllimport)
+#    endif
+#  elif defined(__GNUC__) || defined(__clang__)
+#    define CLIB_@CLIB_MODULE_UPPER@_API __attribute__((visibility("default")))
+#  else
+#    define CLIB_@CLIB_MODULE_UPPER@_API
+#  endif
+#else
+#  define CLIB_@CLIB_MODULE_UPPER@_API
+#endif
+
+#endif /* CLIB_GENERATED_@CLIB_MODULE_UPPER@_EXPORT_H */

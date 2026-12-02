@@ -13,6 +13,7 @@ set(_CLIB_ALLOWED_DEPS_database        "core")
 set(_CLIB_ALLOWED_DEPS_selftest        "")   # nur Selbsttest des Build-Systems
 
 set(_CLIB_VERSION_TEMPLATE "${CMAKE_CURRENT_LIST_DIR}/clib_version.h.in")
+set(_CLIB_EXPORT_TEMPLATE "${CMAKE_CURRENT_LIST_DIR}/clib_export.h.in")
 
 # clib_add_library(
 #     NAME <modul>                 Modulname, z. B. sort
@@ -23,13 +24,15 @@ set(_CLIB_VERSION_TEMPLATE "${CMAKE_CURRENT_LIST_DIR}/clib_version.h.in")
 #     [SYSTEM_LIBS <libs...>]      z. B. m (wird unter Windows uebersprungen)
 #     [TESTS <dateien...>]         Testquellen; Label aus dem Unterordner
 #     [EXAMPLES <dateien...>]      Beispiele; laufen als Test
+#     [RAW_ALLOCATION_ALLOWED <dateien...>]  duerfen malloc/free direkt rufen (nur core)
 #     [NO_INSTALL])                nicht installieren (Selbsttests)
 #
 # Ergebnis: Ziel clib_<modul>, Alias clib::<modul>, Header
-# clib/<modul>_version.h, Installationsregeln, CTest-Eintraege.
+# clib/<modul>_version.h und clib/<modul>_export.h (Makro CLIB_<MODUL>_API),
+# Installationsregeln, CTest-Eintraege.
 function(clib_add_library)
     cmake_parse_arguments(PARSE_ARGV 0 ARG "NO_INSTALL" "NAME;VERSION"
-        "SOURCES;LEGACY_SOURCES;DEPENDS;SYSTEM_LIBS;TESTS;EXAMPLES")
+        "SOURCES;LEGACY_SOURCES;DEPENDS;SYSTEM_LIBS;TESTS;EXAMPLES;RAW_ALLOCATION_ALLOWED")
 
     # ---- Pruefungen -------------------------------------------------------
     if(NOT ARG_NAME OR NOT ARG_VERSION)
@@ -101,7 +104,7 @@ function(clib_add_library)
         VISIBILITY_INLINES_HIDDEN ON
         CLIB_MODULE_VERSION ${ARG_VERSION})
 
-    # Export-Steuerung: core/export.h (AP 2) wertet diese Makros aus.
+    # Export-Steuerung: clib/<modul>_export.h wertet diese Makros aus.
     target_compile_definitions(${target} PRIVATE CLIB_BUILDING_${upper})
     if(CLIB_BUILD_SHARED)
         target_compile_definitions(${target} PUBLIC CLIB_SHARED)
@@ -117,6 +120,8 @@ function(clib_add_library)
     set(CLIB_MODULE_VERSION "${ARG_VERSION}")
     configure_file("${_CLIB_VERSION_TEMPLATE}"
         "${gen_include}/clib/${ARG_NAME}_version.h" @ONLY)
+    configure_file("${_CLIB_EXPORT_TEMPLATE}"
+        "${gen_include}/clib/${ARG_NAME}_export.h" @ONLY)
 
     target_include_directories(${target}
         PUBLIC
@@ -177,7 +182,9 @@ function(clib_add_library)
             install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/include/"
                 DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
         endif()
-        install(FILES "${gen_include}/clib/${ARG_NAME}_version.h"
+        install(FILES
+                "${gen_include}/clib/${ARG_NAME}_version.h"
+                "${gen_include}/clib/${ARG_NAME}_export.h"
             DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/clib)
         if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/library.json")
             install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/library.json"

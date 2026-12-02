@@ -18,6 +18,9 @@ function(clib_target_defaults target)
     if(MSVC)
         # /Zc:preprocessor: standardkonformer Praeprozessor (__VA_ARGS__).
         target_compile_options(${target} PRIVATE /W4 /permissive- /utf-8 /Zc:preprocessor)
+        # MSVC stuft Standardfunktionen wie fopen als "unsicher" ein (C4996) und
+        # empfiehlt nicht portable _s-Varianten. clib bleibt bei Standard-C.
+        target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
         if(CLIB_WARNINGS_AS_ERRORS AND NOT ARG_LEGACY)
             target_compile_options(${target} PRIVATE /WX)
         endif()

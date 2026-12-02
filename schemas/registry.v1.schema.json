@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://clib.local/schemas/registry.v1.schema.json",
+  "title": "Proxy-Registry (Format v1)",
+  "description": "Format der bisherigen Registries des Proxy-LibraryManagers. clib_meta erzeugt es zusaetzlich (share/clib/registry/v1/<modul>_registry.json), bis der LibraryManager Schema v2 liest. Gegenueber dem Original kommt nur das Feld \"sources\" hinzu.",
+  "type": "object",
+  "required": ["schema_version", "library", "header", "source", "language", "functions"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "library": {"type": "string"},
+    "header": {"type": "string"},
+    "source": {"type": "string"},
+    "sources": {"type": "array", "items": {"type": "string"}},
+    "language": {"const": "C"},
+    "description": {"type": "string"},
+    "function_count": {"type": "integer"},
+    "integration_notes": {"type": "array", "items": {"type": "string"}},
+    "functions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "return_type", "parameters", "description", "tags", "aliases", "usage_notes", "dependencies"],
+        "properties": {
+          "name": {"type": "string"},
+          "return_type": {"type": "string"},
+          "parameters": {"type": "array", "items": {"type": "string"}},
+          "description": {"type": "string"},
+          "tags": {"type": "array", "items": {"type": "string"}},
+          "aliases": {"type": "array", "items": {"type": "string"}},
+          "usage_notes": {"type": "array", "items": {"type": "string"}},
+          "dependencies": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

@@ -23,8 +23,14 @@ if(CLIB_BUILD_TESTS)
     enable_testing()
 endif()
 
+# Werkzeuge zuerst: clib_meta prueft beim Build die Metadaten jeder Bibliothek.
+if(CLIB_BUILD_TOOLS)
+    add_subdirectory(tools/clib_meta)
+endif()
+
 # Bibliotheken in Abhaengigkeitsreihenfolge.
 add_subdirectory(libs)
+clib_add_registry()
 
 if(CLIB_BUILD_TESTS)
     add_subdirectory(tests)

@@ -1,0 +1,202 @@
+{
+  "schema_version": 2,
+  "library": "fixture",
+  "version": "1.2.3",
+  "description": "Testbibliothek fuer clib_meta.",
+  "prefixes": [
+    "Fixture_"
+  ],
+  "include": "clib/fixture.h",
+  "headers": [
+    "clib/fixture.h"
+  ],
+  "generated_headers": [],
+  "sources": [
+    "src/fixture.c"
+  ],
+  "cmake_target": "clib::fixture",
+  "depends": [
+    "core",
+    "sort"
+  ],
+  "system_libs": [],
+  "categories": [
+    "array.suchen"
+  ],
+  "types": [
+    {
+      "name": "FixtureColor",
+      "kind": "enum",
+      "header": "clib/fixture.h",
+      "description": "Farben.",
+      "values": [
+        {
+          "name": "FIXTURE_RED",
+          "value": 1,
+          "description": "Rot"
+        },
+        {
+          "name": "FIXTURE_GREEN",
+          "value": 2,
+          "description": "Gruen"
+        }
+      ]
+    },
+    {
+      "name": "FixturePoint",
+      "kind": "struct",
+      "header": "clib/fixture.h",
+      "description": "Punkt.",
+      "fields": [
+        {
+          "name": "x",
+          "type": "int",
+          "description": "x"
+        },
+        {
+          "name": "y",
+          "type": "double",
+          "description": "y"
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "Fixture_Add",
+      "signature": "int Fixture_Add(int a, int b)",
+      "header": "clib/fixture.h",
+      "description": "Addiert zwei Zahlen.",
+      "category": "array.suchen",
+      "params": [
+        {
+          "name": "a",
+          "type": "int",
+          "direction": "in",
+          "description": "Erster Summand."
+        },
+        {
+          "name": "b",
+          "type": "int",
+          "direction": "in",
+          "description": "Zweiter Summand."
+        }
+      ],
+      "returns": {
+        "type": "int",
+        "meaning": "Summe"
+      },
+      "errors": [],
+      "side_effects": [
+        "none"
+      ],
+      "thread_safety": "reentrant",
+      "stability": "stable",
+      "since": "1.0.0",
+      "see_also": [
+        "Fixture_Sum"
+      ],
+      "example": "examples/demo.c",
+      "tags": [
+        "addieren",
+        "add"
+      ],
+      "aliases": []
+    },
+    {
+      "name": "Fixture_Sum",
+      "signature": "ClibStatus Fixture_Sum(const int values[], size_t count, long long *out_sum)",
+      "header": "clib/fixture.h",
+      "description": "Summe eines Arrays.",
+      "category": "array.suchen",
+      "params": [
+        {
+          "name": "values",
+          "type": "const int []",
+          "direction": "in",
+          "nullable": "wenn count 0 ist",
+          "description": "Werte."
+        },
+        {
+          "name": "count",
+          "type": "size_t",
+          "direction": "in",
+          "description": "Anzahl."
+        },
+        {
+          "name": "out_sum",
+          "type": "long long *",
+          "direction": "out",
+          "nullable": false,
+          "description": "Summe."
+        }
+      ],
+      "returns": {
+        "type": "ClibStatus",
+        "meaning": "CLIB_OK bei Erfolg"
+      },
+      "errors": [
+        {
+          "code": "CLIB_ERR_NULL_ARG",
+          "when": "Zeiger NULL"
+        }
+      ],
+      "side_effects": [
+        "none"
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(1)"
+      },
+      "thread_safety": "reentrant",
+      "stability": "stable",
+      "since": "1.0.0",
+      "example": "examples/demo.c",
+      "tags": [
+        "summe",
+        "sum"
+      ],
+      "aliases": [
+        "Array aufsummieren"
+      ]
+    },
+    {
+      "name": "Fixture_Reset",
+      "signature": "void Fixture_Reset(FixturePoint *point)",
+      "header": "clib/fixture.h",
+      "description": "Setzt einen Punkt auf null.",
+      "category": "array.suchen",
+      "params": [
+        {
+          "name": "point",
+          "type": "FixturePoint *",
+          "direction": "inout",
+          "nullable": true,
+          "description": "Punkt."
+        }
+      ],
+      "returns": {
+        "type": "void",
+        "meaning": "nichts"
+      },
+      "errors": [],
+      "side_effects": [
+        "modifies_input"
+      ],
+      "lifecycle": {
+        "requires": [
+          "Fixture_Add"
+        ]
+      },
+      "thread_safety": "object_not_shared",
+      "stability": "experimental",
+      "since": "1.2.0",
+      "example": "examples/demo.c",
+      "tags": [
+        "zuruecksetzen",
+        "reset"
+      ],
+      "aliases": []
+    }
+  ]
+}

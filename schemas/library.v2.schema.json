@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://clib.local/schemas/library.v2.schema.json",
+  "title": "clib library.json (Schema v2)",
+  "description": "Maschinenlesbare Beschreibung einer clib-Bibliothek. Massgeblich ist die Pruefung durch clib_meta; dieses Schema dient Editoren zur Vervollstaendigung.",
+  "type": "object",
+  "required": ["schema_version", "library", "version", "description", "prefixes", "include", "headers", "sources", "cmake_target", "depends", "system_libs", "categories", "functions"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "schema_version": {"const": 2},
+    "library": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "version": {"$ref": "#/definitions/semver"},
+    "description": {"type": "string", "minLength": 1},
+    "prefixes": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1},
+    "include": {"type": "string"},
+    "headers": {"$ref": "#/definitions/stringList"},
+    "generated_headers": {"$ref": "#/definitions/stringList"},
+    "sources": {"$ref": "#/definitions/stringList"},
+    "cmake_target": {"type": "string", "pattern": "^clib::[a-z][a-z0-9_]*$"},
+    "depends": {"$ref": "#/definitions/stringList"},
+    "system_libs": {"$ref": "#/definitions/stringList"},
+    "categories": {"$ref": "#/definitions/stringList"},
+    "types": {"type": "array", "items": {"$ref": "#/definitions/type"}},
+    "functions": {"type": "array", "items": {"$ref": "#/definitions/function"}}
+  },
+  "definitions": {
+    "semver": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"},
+    "stringList": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "type": {
+      "type": "object",
+      "required": ["name", "kind", "header", "description"],
+      "properties": {
+        "name": {"type": "string"},
+        "kind": {"enum": ["enum", "struct", "opaque", "typedef"]},
+        "header": {"type": "string"},
+        "description": {"type": "string", "minLength": 1},
+        "values": {
+          "type": "array",
+          "items": {"type": "object", "required": ["name", "value", "description"],
+                    "properties": {"name": {"type": "string"}, "value": {"type": "integer"}, "description": {"type": "string"}}}
+        },
+        "fields": {
+          "type": "array",
+          "items": {"type": "object", "required": ["name", "type", "description"],
+                    "properties": {"name": {"type": "string"}, "type": {"type": "string"}, "description": {"type": "string"}}}
+        }
+      }
+    },
+    "param": {
+      "type": "object",
+      "required": ["name", "type", "direction", "description"],
+      "properties": {
+        "name": {"type": "string"},
+        "type": {"type": "string"},
+        "direction": {"enum": ["in", "out", "inout"]},
+        "nullable": {"type": ["boolean", "string"]},
+        "ownership": {"enum": ["none", "borrowed", "transfer", "caller-buffer"]},
+        "constraints": {"type": "string"},
+        "description": {"type": "string", "minLength": 1}
+      }
+    },
+    "function": {
+      "type": "object",
+      "required": ["name", "signature", "header", "description", "category", "params", "returns", "errors", "side_effects", "thread_safety", "stability", "since", "tags", "aliases"],
+      "properties": {
+        "name": {"type": "string"},
+        "signature": {"type": "string"},
+        "header": {"type": "string"},
+        "description": {"type": "string", "minLength": 1},
+        "category": {"type": "string"},
+        "legacy": {"type": "boolean"},
+        "params": {"type": "array", "items": {"$ref": "#/definitions/param"}},
+        "returns": {"type": "object", "required": ["type", "meaning"],
+                    "properties": {"type": {"type": "string"}, "meaning": {"type": "string"}}},
+        "errors": {"type": "array", "items": {"type": "object", "required": ["code", "when"],
+                   "properties": {"code": {"type": "string", "pattern": "^CLIB_"}, "when": {"type": "string"}}}},
+        "preconditions": {"$ref": "#/definitions/stringList"},
+        "postconditions": {"$ref": "#/definitions/stringList"},
+        "side_effects": {"type": "array", "minItems": 1,
+                         "items": {"enum": ["none", "modifies_input", "allocates", "deallocates", "io", "global_state"]}},
+        "complexity": {"type": "object", "required": ["time", "space"],
+                       "properties": {"time": {"type": "string"}, "space": {"type": "string"}}},
+        "use_when": {"$ref": "#/definitions/stringList"},
+        "avoid_when": {"$ref": "#/definitions/stringList"},
+        "lifecycle": {"type": "object", "properties": {"requires": {"$ref": "#/definitions/stringList"}, "release_with": {"type": "string"}}},
+        "thread_safety": {"enum": ["reentrant", "object_not_shared", "not_thread_safe"]},
+        "stability": {"enum": ["stable", "experimental", "deprecated"]},
+        "since": {"$ref": "#/definitions/semver"},
+        "deprecated": {"type": "string"},
+        "replaced_by": {"type": "string"},
+        "legacy_names": {"$ref": "#/definitions/stringList"},
+        "see_also": {"$ref": "#/definitions/stringList"},
+        "example": {"type": "string"},
+        "tags": {"type": "array", "items": {"type": "string"}, "minItems": 2},
+        "aliases": {"$ref": "#/definitions/stringList"}
+      }
+    }
+  }
+}

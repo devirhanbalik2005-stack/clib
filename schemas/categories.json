@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "description": "Kontrolliertes Vokabular fuer \"category\" in library.json. Proxy nutzt es, um Funktionen nach Aufgabe zu finden. Neue Kategorien nur hier ergaenzen.",
+  "categories": [
+    {"id": "core.status", "description": "Statuscodes und Fehlermeldungen", "tags": ["fehler", "status", "error", "status code"]},
+    {"id": "core.speicher", "description": "Zentrale Speicherverwaltung ueber ClibAllocator", "tags": ["speicher", "allokator", "memory", "allocator"]},
+    {"id": "core.arithmetik", "description": "Berechnungen mit Ueberlaufpruefung", "tags": ["ueberlauf", "groesse", "overflow", "size"]},
+    {"id": "core.version", "description": "Versionsabfragen zur Laufzeit", "tags": ["version"]},
+    {"id": "speicher.block", "description": "Speicherbloecke fuellen, kopieren, vergleichen", "tags": ["speicher", "kopieren", "memory", "copy"]},
+    {"id": "speicher.verwaltung", "description": "Speicher holen und freigeben", "tags": ["allozieren", "freigeben", "allocate", "free"]},
+    {"id": "array.aendern", "description": "Arrays fuellen, umkehren, rotieren, einfuegen, entfernen", "tags": ["array", "aendern", "modify"]},
+    {"id": "array.suchen", "description": "In Arrays suchen und zaehlen", "tags": ["array", "suchen", "search", "find"]},
+    {"id": "sortieren", "description": "Sortieralgorithmen und Sortierpruefung", "tags": ["sortieren", "sort"]},
+    {"id": "statistik.lage", "description": "Lagemasse: Summe, Mittelwert, Median, Perzentile", "tags": ["statistik", "mittelwert", "statistics", "mean"]},
+    {"id": "statistik.streuung", "description": "Streuungsmasse: Varianz, Standardabweichung, Spannweite", "tags": ["statistik", "varianz", "statistics", "variance"]},
+    {"id": "statistik.verteilung", "description": "Histogramme, Normalisierung, gleitende Mittel", "tags": ["statistik", "histogramm", "statistics", "histogram"]},
+    {"id": "container.sequenz", "description": "Dynamische Arrays, Listen, Ringpuffer, Deques", "tags": ["liste", "array", "list", "sequence"]},
+    {"id": "container.warteschlange", "description": "Stapel, Warteschlangen, Heaps, Prioritaetswarteschlangen", "tags": ["stack", "queue", "heap", "warteschlange"]},
+    {"id": "container.schluessel_wert", "description": "Hashtabellen und Abbildungen", "tags": ["hashtabelle", "map", "hash table", "dictionary"]},
+    {"id": "container.menge", "description": "Mengen und Bloom-Filter", "tags": ["menge", "set", "bloom filter"]},
+    {"id": "container.baum", "description": "Baeume", "tags": ["baum", "tree"]},
+    {"id": "container.graph", "description": "Graphen", "tags": ["graph", "kanten", "edges"]},
+    {"id": "datenbank.schema", "description": "Tabellen, Spalten, Schluessel, Indizes anlegen", "tags": ["datenbank", "tabelle", "database", "table"]},
+    {"id": "datenbank.daten", "description": "Datensaetze einfuegen, lesen, aendern, loeschen", "tags": ["datenbank", "crud", "database", "record"]},
+    {"id": "datenbank.abfrage", "description": "Abfragen, Filter, Sortierung, Aggregate", "tags": ["datenbank", "abfrage", "database", "query"]},
+    {"id": "datenbank.datei", "description": "Speichern und Laden", "tags": ["datenbank", "datei", "database", "file"]}
+  ]
+}

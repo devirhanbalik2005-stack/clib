@@ -15,7 +15,7 @@ Namen, Signatur und Verhalten erhalten. Neue APIs kommen zusätzlich.
    `TECH_DEBT.md` geführt. Die alten `.exe`-Testprogramme werden nicht
    ausgeführt; die Referenz entsteht aus Quelltext und neuen Tests.
 4. **Kleine Schritte**, nach jedem sind alle `legacy`-Tests grün:
-   (a) mechanisch (`static`, `CLIB_API`, Includes, Dateien teilen),
+   (a) mechanisch (`static`, `CLIB_<MODUL>_API`, Includes, Dateien teilen),
    (b) neue API daneben,
    (c) alte Funktionen auf neue umleiten – nur wo die Tests identisches
    Verhalten belegen.
@@ -73,5 +73,5 @@ scheitern können.
 ## data_structures
 
 Keine neuen Namen, keine Signatur- oder Feldänderung. Intern: Datei in Familien
-teilen (Sammel-Header bleibt), `CLIB_API`, `ds_alloc` und alle 168 Speicheraufrufe
+teilen (Sammel-Header bleibt), `CLIB_DATA_STRUCTURES_API`, `ds_alloc` und alle 168 Speicheraufrufe
 auf `ClibAllocator`, Charakterisierungstests je Familie.

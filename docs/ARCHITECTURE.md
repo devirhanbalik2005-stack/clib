@@ -1,7 +1,7 @@
 # Architektur
 
-Stand: AP 1 abgeschlossen. Grundlage ist der freigegebene Architektur- und
-Umsetzungsplan vom 01.12.2026.
+Stand: AP 2 (core und Metadatensystem). Grundlage ist der freigegebene Architektur-
+und Umsetzungsplan vom 01.12.2026; Abweichungen stehen am Ende dieses Dokuments.
 
 ## Module und Abhängigkeiten
 
@@ -10,7 +10,7 @@ Jede Bibliothek hängt nur von `core` ab; einzige fachliche Kante ist
 
 | Modul | Zweck | Darf nutzen | Systembibliotheken | Stand |
 | --- | --- | --- | --- | --- |
-| core | `ClibStatus`, `ClibAllocator`, `CLIB_API`, Versionen, Überlauf-Hilfen | – | – | AP 2 |
+| core | `ClibStatus`, `ClibAllocator`, `CLIB_DEPRECATED`, Versionen, Überlauf-Hilfen | – | – | **0.1.0 (AP 2)** |
 | memory | Speicherfunktionen + Bestand | core | – | AP 3 |
 | array | Operationen auf `int`-Arrays + Bestand | core | – | AP 3 |
 | sort | Sortieralgorithmen + Bestand | core | – | AP 3 |
@@ -24,8 +24,9 @@ Durchsetzung:
    und bricht bei jeder anderen ab.
 2. Eine Abhängigkeit muss vorher definiert sein; `libs/CMakeLists.txt` bindet
    die Module von unten nach oben ein. Zyklen sind dadurch ausgeschlossen.
-3. Ab AP 2 prüft `clib_meta` zusätzlich jede `#include "clib/…"`-Zeile gegen
-   `depends` in `library.json`.
+3. `clib_meta` prüft bei jedem Build zusätzlich jede `#include "clib/…"`-Zeile
+   gegen `depends` in `library.json` (Fehler `META-INCLUDE`), und die Registry
+   lehnt Zyklen ab (`META-CYCLE`).
 4. Die Regeln selbst sind getestet (`ctest -L cmake`).
 
 ## Ordner
@@ -42,7 +43,9 @@ clib/
     ClibVerifyChecksums.cmake  SHA-256-Prüfung des Referenzstands
     ClibInstallTest.cmake      Test: installieren + find_package
     clib_version.h.in  clibConfig.cmake.in
-  libs/                        Bibliotheken (ab AP 2)
+  libs/core/                   gemeinsame Grundlage (AP 2)
+  tools/clib_meta/             Metadaten-Werkzeug (C11) mit Tests und Fixtures
+  schemas/                     library.v2.schema.json, registry.v1.schema.json, categories.json
   tests/
     framework/                 clib_test, Test-Allokatoren, Selbsttests
     cmake_rules/               Mini-Projekte, die gegen Regeln verstoßen
@@ -52,7 +55,7 @@ clib/
   .github/workflows/ci.yml     GitHub Actions
 ```
 
-Aufbau jeder Bibliothek (ab AP 2):
+Aufbau jeder Bibliothek:
 
 ```
 libs/<modul>/
@@ -103,3 +106,28 @@ Dateien) → Integrität (Katalog, Constraints, Transaktionen) → im Speicher
 Details: Plan, Abschnitte „Database: Anforderungen“ und „Database: Architektur“;
 der Detailentwurf `docs/database/DESIGN.md` entsteht in AP 6 und braucht
 Freigabe G3.
+
+## Metadaten und Registry (AP 2)
+
+Jede Bibliothek beschreibt sich in `libs/<modul>/library.json` (Schema v2). Beim Build:
+
+1. `clib_meta check` vergleicht `library.json` mit Headern, Quellen, Beispielen,
+   `DEPENDS`, Includes und verbotenen `malloc`/`free`-Aufrufen.
+2. `clib_meta gen-check` erzeugt `meta_check_<modul>.c`; Compiler und Linker
+   prüfen darin jede Signatur, jeden Enum-Wert, jedes Strukturfeld und jede
+   Implementierung.
+3. `clib_meta registry` fasst alle Bibliotheken zu
+   `share/clib/registry/clib_registry.json` zusammen und erzeugt zusätzlich
+   `share/clib/registry/v1/<modul>_registry.json` im bisherigen Proxy-Format.
+
+Eine Abweichung bricht den Build ab. Details: [`METADATA.md`](METADATA.md).
+
+## Abweichungen vom Plan (AP 2)
+
+| Plan | Umsetzung | Grund |
+| --- | --- | --- |
+| gemeinsames Makro `CLIB_API` in `clib/core/export.h` | je Bibliothek `CLIB_<MODUL>_API` in erzeugtem `clib/<modul>_export.h` | Ein gemeinsames Makro würde bei DLL-Builds die Funktionen einer anderen Bibliothek fälschlich exportieren statt importieren. |
+| `Clib_SetDefaultAllocator` nach erster Nutzung gesperrt | Tausch nur ohne offene Blöcke; erzwungen mit `CLIB_ALLOCATOR_TRACKING` | Eine „erste Nutzung“ zu merken wäre ohne C11-Atomics (bei MSVC nur experimentell) ein Datenwettlauf; so bleibt der Normalbetrieb thread-sicher und Tests können den Allokator gezielt tauschen. |
+| cJSON im Werkzeug | eigener JSON-Leser/-Schreiber (`tools/clib_meta/src/json.c`) | Keine Fremdabhängigkeit, kein Download nötig; Zeilennummern für Fehlermeldungen. |
+| `Clib_Allocate`, `Clib_AllocateArray`, `Clib_Reallocate`, `Clib_Deallocate` | zusätzlich `Clib_ReallocateArray` und `Clib_GetDefaultAllocatorOutstanding` | Wachsende Arrays brauchen Überlaufprüfung auch beim Vergrößern; Lecktests brauchen die Zählung. |
+| `<Modul>_GetVersion()` | core: `Clib_GetVersion()` und `Clib_GetVersionNumber()` | Präfix von core ist `Clib_`. |

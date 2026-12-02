@@ -5,8 +5,8 @@ behoben wird. **Freigabe** bedeutet: Die Behebung ändert beobachtbares Verhalte
 der **alten** API und braucht eine ausdrückliche Zustimmung. Ohne Freigabe bleibt
 das alte Verhalten; nur die neue API ist korrekt.
 
-Stand: 01.12.2026 (G0 erteilt). Spalte **Status**: offen · geplant (AP x) ·
-erledigt (Commit).
+Stand: 02.12.2026 (AP 2). Spalte **Status**: offen · geplant (AP x) ·
+erledigt (AP x).
 
 ## Entscheidungen vom 01.12.2026
 
@@ -37,7 +37,7 @@ erledigt (Commit).
 | TD-12 | data_structures | eine Datei mit 12.206 Zeilen, keine Tests | schwer wartbar | mittel | in Familien teilen, Charakterisierungstests | nicht nötig | geplant (AP 4) |
 | TD-14 | statistics | Fehler und Ergebnis `0` nicht unterscheidbar | stille Fehler | mittel | neue API mit `ClibStatus` | nicht nötig | geplant (AP 3) |
 | TD-15 | statistics | `Median`/`Percentile` setzen sortierte Eingabe voraus; keine Interpolation; nur Populationsvarianz; `Histogram` nur 0…bins−1; `Range` kann überlaufen | falsche Ergebnisse ohne Hinweis | mittel | neue API mit wählbarer Methode | nicht nötig | geplant (AP 3) |
-| TD-20 | Proxy | Registries von Hand gepflegt, doppelt, ohne Versionen | Registry und Code laufen auseinander | mittel | `clib_meta` erzeugt sie; Umstellung im Proxy-Chat | nicht nötig | geplant (AP 2/5) |
+| TD-20 | Proxy | Registries von Hand gepflegt, doppelt, ohne Versionen | Registry und Code laufen auseinander | mittel | `clib_meta` erzeugt sie; Umstellung im Proxy-Chat | nicht nötig | teilweise erledigt (AP 2: Erzeugung aus library.json); Umstellung des LibraryManagers offen |
 | TD-23 | Generation 1 | generische globale Namen (`Fill`, `Copy`, `Swap`, `Count`, `Sum`, `Min`, `Max`, `Range`, `Clamp`) | Kollisionen, z. B. `Clamp` in raylib | mittel | `CLIB_LEGACY_API=OFF` für neue Projekte | nicht nötig | geplant (AP 3) |
 | TD-24 | sort, data_structures | noch nicht geprüft: Randfälle Tim-, Intro-, Bucket-, ShellSort; Rekursionstiefe der Baumfunktionen | unbekannt | offen | in AP 3/4 klären und hier nachtragen | – | offen |
 | TD-04 | memory | `CopyMemory` nicht für Überlappung geeignet | falsche Daten | niedrig | `Memory_Move` | nicht nötig | geplant (AP 3) |
@@ -54,3 +54,14 @@ erledigt (Commit).
 | --- | --- | --- | --- | --- | --- | --- |
 | TD-26 | Referenzstand | Die Originale haben gemischte Zeilenenden: 10 Dateien CRLF, `data_structures.c` LF | Git würde sie ohne Schutz umschreiben; Prüfsummen würden brechen | niedrig | `.gitattributes` markiert `reference/bibliothek-c/**` als `-text` | erledigt (AP 1) |
 | TD-27 | Werkzeuge | In der Linux-Umgebung auf dem Entwicklungsrechner fehlt CMake (Installation durch Netzwerkregeln blockiert) | lokale Builds dort nicht möglich | niedrig | Builds unter MSYS2/Visual Studio auf Windows bzw. in CI | offen |
+
+## Neu in AP 2 festgestellt
+
+| ID | Ort | Problem | Auswirkung | Schwere | Vorschlag | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| TD-28 | clib_meta | Der Header-Scanner ist kein vollständiger C-Parser: Funktionszeiger-Parameter müssen per `typedef` deklariert sein, Deklarationen über Makros werden nicht erkannt | Header außerhalb des clib-Stils werden nicht vollständig erfasst | niedrig | Konvention in `CONVENTIONS.md`; die exakte Typprüfung macht ohnehin der Compiler (`gen-check`) | offen (bewusst) |
+| TD-29 | core | `CLIB_ALLOCATOR_TRACKING` zählt offene Blöcke ohne Synchronisierung | in Test-/Debug-Builds mit mehreren Threads ungenau | niedrig | nur für Tests verwenden; ohne die Option kein globaler Zustand | offen (bewusst) |
+| TD-30 | CI | macOS-Job lief nie: `macos-14` wurde von GitHub am 02.11.2026 abgeschaltet („The configuration 'macos-14-arm64-us-default' is not supported“) | macOS bisher ungetestet | mittel | AP 2 stellt auf `macos-15` um; Nachweis erst mit dem nächsten CI-Lauf | in Arbeit (AP 2) |
+| TD-31 | CI | `actions/checkout@v4`, `actions/upload-artifact@v4` liefen noch auf Node.js 20 (Warnungen) | künftige Abschaltung | niedrig | auf `@v6` (Node.js 24) angehoben | erledigt (AP 2) |
+| TD-32 | clib_meta | Ohne `volatile` entfernte der Optimierer im Release-Build die Funktionsverweise der Prüfdatei; fehlende Implementierungen wären unentdeckt geblieben | Lücke in der Prüfung | mittel | Verweise `volatile`; Testfall `compile_missing_impl` prüft Debug und Release | erledigt (AP 2) |
+| TD-33 | Windows | MSVC- und MinGW-spezifische Anpassungen von AP 2 (`_CRT_SECURE_NO_WARNINGS`, `_Generic`-Prüfdatei, `gnu_printf`) sind lokal nicht prüfbar | mögliche Fehler erst in CI sichtbar | mittel | nächster CI-Lauf; Korrekturen gehören zu AP 2 | offen |

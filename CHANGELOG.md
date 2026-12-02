@@ -6,6 +6,32 @@ Semantic Versioning. Jede Bibliothek führt zusätzlich ein eigenes CHANGELOG.
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt (AP 2 – core und Metadatensystem)
+
+- Bibliothek **core 0.1.0**: `ClibStatus`, `ClibAllocator` mit Standard-Allokator,
+  Überlaufprüfung, Versionsabfrage, `CLIB_DEPRECATED`; Unit-Tests, Beispiele,
+  `library.json`.
+- Werkzeug **clib_meta** (C11, ohne Fremdabhängigkeit): `check`, `gen-check`,
+  `registry`, `skeleton`; eigener JSON-Leser/-Schreiber; 35 Tests inklusive
+  Fehlerfällen für jede Regel.
+- Metadatenprüfung bei jedem Build (`clib_add_library`), Compiler- und
+  Linker-Prüfung über erzeugte `meta_check_<modul>.c`.
+- Registry `share/clib/registry/clib_registry.json` (Schema v2) und
+  `share/clib/registry/v1/<modul>_registry.json` (bisheriges Proxy-Format).
+- `schemas/library.v2.schema.json`, `schemas/registry.v1.schema.json`,
+  `schemas/categories.json`; `docs/METADATA.md`.
+- Je Bibliothek erzeugter Export-Header `clib/<modul>_export.h` mit
+  `CLIB_<MODUL>_API`; Option `CLIB_ALLOCATOR_TRACKING` (in allen Presets an).
+- Test-Adapter `tests/framework/clib_test_core.h` (Test-Allokatoren als `ClibAllocator`).
+
+### Geändert (AP 2)
+
+- Erzeugte Header verwenden Include-Guards `CLIB_GENERATED_…`.
+- MSVC: `_CRT_SECURE_NO_WARNINGS` für alle Ziele.
+- CI: macOS auf `macos-15` (macos-14 von GitHub abgeschaltet), Actions auf
+  Node.js 24 (`checkout@v6`, `upload-artifact@v6`), Zeitlimits je Job, Registry
+  als Artefakt, laufende Jobs nur bei Pull Requests abbrechen.
+
 ### Hinzugefügt (AP 1 – Fundament)
 
 - Repository mit Git-Grundkonfiguration (`.gitattributes`, `.gitignore`,

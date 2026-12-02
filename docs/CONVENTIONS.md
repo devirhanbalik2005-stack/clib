@@ -32,13 +32,20 @@ Parameterreihenfolge: Objekt/Ziel, Quelle, Länge, Optionen, Ausgaben (wie `memc
 Nur gelesene Zeiger sind `const`. Längen `size_t`, „kein Index“ `ptrdiff_t -1`.
 Neue Header verwenden Zeiger statt `int array[]`.
 
-Header-Stil (nötig für die Metadatenprüfung ab AP 2): jede öffentliche Funktion
-beginnt mit `CLIB_API`, eine Deklaration pro Anweisung, alle Parameter benannt,
-keine Funktionsdeklarationen über Makros, Funktionszeiger-Parameter nur über `typedef`.
+Header-Stil (nötig für die Metadatenprüfung): jede öffentliche Funktion beginnt mit
+dem Export-Makro ihrer Bibliothek `CLIB_<MODUL>_API` (z. B. `CLIB_CORE_API`), eine
+Deklaration pro Anweisung, alle Parameter benannt, keine Funktionsdeklarationen über
+Makros, Funktionszeiger-Parameter nur über `typedef`. Das Makro steht im von CMake
+erzeugten Header `clib/<modul>_export.h`. Jede Bibliothek hat ein eigenes Makro,
+damit eine DLL die Funktionen einer anderen importiert und nicht fälschlich exportiert.
+
+Erzeugte Header (`clib/<modul>_version.h`, `clib/<modul>_export.h`) verwenden
+Include-Guards der Form `CLIB_GENERATED_<MODUL>_…_H`; handgeschriebene Header
+verwenden `CLIB_<MODUL>_…_H` und dürfen das Präfix `CLIB_GENERATED_` nie nutzen.
 
 ## Fehlerbehandlung
 
-Ein gemeinsamer Typ `ClibStatus` in `clib/core/status.h` (AP 2). Nummern sind fest
+Ein gemeinsamer Typ `ClibStatus` in `clib/core/status.h`. Nummern sind fest
 und werden nie neu vergeben: `0` Erfolg, `1–49` allgemein, `50–79` Ein-/Ausgabe,
 `100–149` database.
 
@@ -55,8 +62,14 @@ und werden nie neu vergeben: `0` Erfolg, `1–49` allgemein, `50–79` Ein-/Ausg
 - Jede Allokation aller Bibliotheken läuft über `ClibAllocator` (alloc, realloc,
   free, Kontext). `NULL` als Allokator bedeutet Standard-Allokator.
 - Nur `libs/core/src/allocator.c` ruft `malloc`, `calloc`, `realloc`, `free`.
-- `Clib_SetDefaultAllocator` ist nur vor der ersten Allokation erlaubt, danach
-  `CLIB_ERR_STATE`.
+- `Clib_SetDefaultAllocator` ist nur erlaubt, solange kein Block des bisherigen
+  Standard-Allokators offen ist, und gehört an den Programmstart (nicht parallel zu
+  anderen clib-Aufrufen). Mit `CLIB_ALLOCATOR_TRACKING` (Test-/Debug-Builds, in allen
+  Presets an) zählt core die offenen Blöcke und lehnt einen Tausch mit
+  `CLIB_ERR_STATE` ab; ohne die Option schreibt core beim Allozieren keinen globalen
+  Zustand und ist damit thread-sicher.
+- Größe 0 wird abgelehnt (`CLIB_ERR_INVALID_ARG`), Anzahl × Größe wird auf Überlauf
+  geprüft (`Clib_AllocateArray`, `Clib_ReallocateArray`).
 - Bestehende Strukturen behalten ihre Felder und nutzen den Standard-Allokator;
   neue Typen speichern ihren Allokator.
 

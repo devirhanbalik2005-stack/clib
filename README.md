@@ -3,16 +3,19 @@
 Sammlung eigenständiger C11-Bibliotheken: `core`, `memory`, `array`, `sort`,
 `statistics`, `data_structures` und `database`.
 
-> **Stand: Arbeitspaket 1 (Fundament).** Das Repository enthält Build-System,
-> Testframework, CI und den gesicherten Referenzstand der bisherigen
-> Bibliotheken. Die Bibliotheken selbst folgen ab Arbeitspaket 2.
+> **Stand: Arbeitspaket 2.** Vorhanden sind Build-System, Testframework, CI,
+> der gesicherte Referenzstand, die Bibliothek **core** (Statuscodes,
+> `ClibAllocator`, Überlaufprüfung, Version) und das Metadatensystem mit dem
+> Werkzeug **clib_meta** und der Registry für Proxy. Die Fachbibliotheken folgen
+> ab Arbeitspaket 3.
 
 ## Grundsätze
 
 - C11 ohne Compiler-Erweiterungen, keine Python- oder C++-Abhängigkeit im Kern.
 - Windows, Linux und macOS werden gleichrangig unterstützt.
 - Bestehende Funktionen bleiben erhalten; neue APIs kommen zusätzlich.
-- Jede Bibliothek beschreibt sich selbst in `library.json` (ab AP 2).
+- Jede Bibliothek beschreibt sich selbst in `library.json`; der Build prüft sie
+  gegen die Header und erzeugt daraus `share/clib/registry/clib_registry.json`.
 
 Verbindliche Grundlage ist der Architektur- und Umsetzungsplan; die Regeln stehen
 in [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md), die Struktur in
@@ -48,7 +51,9 @@ Build-Ausgaben landen in `build/<profil>/` und werden nicht versioniert.
 
 ```
 cmake/        CMake-Module (Optionen, Warnungen, clib_add_library, Installation)
-libs/         Bibliotheken (ab AP 2)
+libs/         Bibliotheken (bisher: core)
+tools/        clib_meta (Metadatenprüfung, Registry)
+schemas/      Formate von library.json und Registry, Kategorien
 tests/        Testframework, Selbsttests, Integrationstests
 reference/    unveränderter Referenzstand der bisherigen Bibliotheken
 docs/         Konventionen, Architektur, Migration, technische Schulden

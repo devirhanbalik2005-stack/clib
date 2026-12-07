@@ -6,6 +6,20 @@ Semantic Versioning. Jede Bibliothek führt zusätzlich ein eigenes CHANGELOG.
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt (Schema v3)
+
+- `schemas/library.v3.schema.json`: Schema v2 plus drei optionale Funktionsfelder
+  `platforms`, `tests` und `known_issues`. Dateien mit `schema_version` 2 bleiben
+  unverändert gültig.
+- `clib_meta check` liest v2 und v3. Neue Prüfungen `META-PLATFORM`, `META-TEST`
+  (genannte Tests sind in CMake deklariert) und `META-ISSUE` (ID steht in
+  `docs/TECH_DEBT.md`); v3-Felder in einer v2-Datei werden abgelehnt. Neue
+  Optionen `--test` und `--tech-debt`, von `clib_add_library` automatisch gesetzt.
+- Registry übernimmt die neuen Felder in `clib_registry.json`; die v1-Ausgabe ist
+  für v2-Quellen byte-gleich (geprüft per SHA-256 vor/nach und per Unit-Test).
+- 14 neue Tests (1 angenommener und 13 abgelehnte Fixture-Fälle) und ein
+  Unit-Test für die Registry; Doku in `docs/METADATA.md`.
+
 ### Hinzugefügt (AP 2 – core und Metadatensystem)
 
 - Bibliothek **core 0.1.0**: `ClibStatus`, `ClibAllocator` mit Standard-Allokator,

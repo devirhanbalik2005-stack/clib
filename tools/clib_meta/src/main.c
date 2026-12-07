@@ -22,6 +22,7 @@ static void usage(void)
           "                  [--api-macro <MAKRO>] [--depend <modul>]... [--source <datei>]...\n"
           "                  [--example <datei>]... [--public-header <datei>]...\n"
           "                  [--scan <datei>]... [--allow-raw-alloc <datei>]... [--with <json>]...\n"
+          "                  [--test <ctest-name>]... [--tech-debt <TECH_DEBT.md>]\n"
           "  clib_meta gen-check --library <library.json> --output <datei.c>\n"
           "  clib_meta registry --library <library.json> <ordner> [...] --output <json>\n"
           "                     [--v1-dir <ordner>] [--clib-version <x.y.z>]\n"
@@ -55,6 +56,7 @@ static int cmd_check(int argc, char **argv)
     sl_init(&o.scan_files);
     sl_init(&o.raw_alloc_allowed);
     sl_init(&o.with_jsons);
+    sl_init(&o.known_tests);
     for (i = 2; i < argc; i++)
     {
         const char *a = argv[i];
@@ -72,6 +74,8 @@ static int cmd_check(int argc, char **argv)
         else if (strcmp(a, "--scan") == 0) sl_add(&o.scan_files, need(argc, argv, &i));
         else if (strcmp(a, "--allow-raw-alloc") == 0) sl_add(&o.raw_alloc_allowed, need(argc, argv, &i));
         else if (strcmp(a, "--with") == 0) sl_add(&o.with_jsons, need(argc, argv, &i));
+        else if (strcmp(a, "--test") == 0) sl_add(&o.known_tests, need(argc, argv, &i));
+        else if (strcmp(a, "--tech-debt") == 0) o.tech_debt = need(argc, argv, &i);
         else
         {
             fprintf(stderr, "clib_meta check: unbekannte Option %s\n", a);
@@ -91,6 +95,7 @@ static int cmd_check(int argc, char **argv)
     sl_free(&o.scan_files);
     sl_free(&o.raw_alloc_allowed);
     sl_free(&o.with_jsons);
+    sl_free(&o.known_tests);
     return rc;
 }
 

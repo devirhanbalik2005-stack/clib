@@ -196,6 +196,19 @@ function(clib_add_library)
     endif()
 
     # ---- Metadaten (library.json) -------------------------------------------
+    # CTest-Namen, die diese Bibliothek deklariert (Schema v3: "tests"). Sie
+    # gelten unabhaengig von CLIB_BUILD_TESTS/EXAMPLES, damit die Pruefung in
+    # jeder Konfiguration gleich ausfaellt.
+    set(declared_tests meta.${ARG_NAME}.check meta.${ARG_NAME}.signatures)
+    foreach(test_src IN LISTS ARG_TESTS)
+        get_filename_component(test_base "${test_src}" NAME_WE)
+        list(APPEND declared_tests ${ARG_NAME}.${test_base})
+    endforeach()
+    foreach(example_src IN LISTS ARG_EXAMPLES)
+        get_filename_component(example_base "${example_src}" NAME_WE)
+        list(APPEND declared_tests example.${ARG_NAME}.${example_base})
+    endforeach()
+
     _clib_meta_attach(
         NAME ${ARG_NAME}
         VERSION ${ARG_VERSION}
@@ -203,6 +216,7 @@ function(clib_add_library)
         SOURCES ${ARG_SOURCES} ${ARG_LEGACY_SOURCES}
         DEPENDS ${ARG_DEPENDS}
         EXAMPLES ${ARG_EXAMPLES}
+        TESTS ${declared_tests}
         RAW_ALLOCATION_ALLOWED ${ARG_RAW_ALLOCATION_ALLOWED})
 endfunction()
 
@@ -217,7 +231,7 @@ endfunction()
 # 3. In CTest (Label "meta"): beide Pruefungen noch einmal als Test.
 function(_clib_meta_attach)
     cmake_parse_arguments(PARSE_ARGV 0 ARG "" "NAME;VERSION;TARGET"
-        "SOURCES;DEPENDS;EXAMPLES;RAW_ALLOCATION_ALLOWED")
+        "SOURCES;DEPENDS;EXAMPLES;TESTS;RAW_ALLOCATION_ALLOWED")
     set(json "${CMAKE_CURRENT_SOURCE_DIR}/library.json")
 
     if(NOT EXISTS "${json}")
@@ -291,6 +305,13 @@ function(_clib_meta_attach)
     foreach(item IN LISTS ARG_RAW_ALLOCATION_ALLOWED)
         list(APPEND args --allow-raw-alloc "${item}")
     endforeach()
+    foreach(item IN LISTS ARG_TESTS)
+        list(APPEND args --test "${item}")
+    endforeach()
+    if(EXISTS "${PROJECT_SOURCE_DIR}/docs/TECH_DEBT.md")
+        list(APPEND args --tech-debt "${PROJECT_SOURCE_DIR}/docs/TECH_DEBT.md")
+        list(APPEND depends_files "${PROJECT_SOURCE_DIR}/docs/TECH_DEBT.md")
+    endif()
     list(REMOVE_DUPLICATES depends_files)
 
     set(meta_dir "${CMAKE_CURRENT_BINARY_DIR}/meta")

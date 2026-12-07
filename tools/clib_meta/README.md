@@ -5,7 +5,7 @@ Build auf dem Entwicklungsrechner und ist kein Teil der Bibliotheken.
 
 | Befehl | Zweck |
 | --- | --- |
-| `check` | `library.json` gegen Header, Quellen, Beispiele, `DEPENDS`, Includes und direkte `malloc`/`free`-Aufrufe prüfen |
+| `check` | `library.json` (Schema v2 oder v3) gegen Header, Quellen, Beispiele, `DEPENDS`, Includes und direkte `malloc`/`free`-Aufrufe prüfen; bei v3 zusätzlich Plattformwerte, CTest-Namen (`--test`) und IDs aus `docs/TECH_DEBT.md` (`--tech-debt`) |
 | `gen-check` | C-Datei erzeugen, in der Compiler und Linker Signaturen, Enum-Werte, Strukturfelder und Implementierungen prüfen |
 | `registry` | alle `library.json` zu `clib_registry.json` zusammenfassen, Zyklen ablehnen, optional Proxy-Format v1 schreiben |
 | `skeleton` | aus einem Header Entwürfe für neue Funktionseinträge erzeugen |

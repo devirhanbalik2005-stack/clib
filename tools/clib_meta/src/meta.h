@@ -23,6 +23,8 @@ typedef struct CheckOptions
     StrList scan_files;          /* alle .c/.h unter include/ und src/ */
     StrList raw_alloc_allowed;
     StrList with_jsons;          /* library.json der Abhaengigkeiten */
+    StrList known_tests;         /* in CTest registrierte Tests (Schema v3: "tests") */
+    const char *tech_debt;       /* docs/TECH_DEBT.md (Schema v3: "known_issues") */
 } CheckOptions;
 
 int meta_check(const CheckOptions *options);

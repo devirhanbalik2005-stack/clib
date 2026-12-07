@@ -16,6 +16,9 @@ typedef struct Ctx
     StrList status_codes;
     StrList categories;
     StrList known_functions; /* eigene + aus --with */
+    int schema_version;      /* 2 oder 3; 0 wenn ungueltig */
+    StrList tech_debt_ids;   /* IDs aus --tech-debt (docs/TECH_DEBT.md) */
+    bool tech_debt_loaded;
 } Ctx;
 
 /* ---- gemeinsame Hilfen ------------------------------------------------------ */
@@ -286,9 +289,11 @@ static void check_library_fields(Ctx *c, StrList *headers)
     StrList expected;
     size_t i;
 
-    if (sv == NULL || !json_is_integer(sv) || sv->number != 2.0)
+    if (sv != NULL && json_is_integer(sv) && (sv->number == 2.0 || sv->number == 3.0))
+        c->schema_version = (int)sv->number;
+    else
         diag_error(&c->diag, c->file, line_of(sv != NULL ? sv : lib), "META-SCHEMA",
-                   "\"schema_version\" muss 2 sein");
+                   "\"schema_version\" muss 2 oder 3 sein");
 
     c->name = req_string(c, lib, "library", "Bibliothek", true);
     if (c->name != NULL && c->opt->expect_name != NULL && strcmp(c->name, c->opt->expect_name) != 0)
@@ -478,6 +483,178 @@ static void check_reference(Ctx *c, const JsonValue *v, const char *fn_name, con
                    "%s: \"%s\" verweist auf unbekannte Funktion \"%s\"", fn_name, field, v->text);
 }
 
+/* ---- Schema v3: platforms, tests, known_issues ---------------------------------- */
+
+static const char *const k_platforms[] = {"windows", "linux", "macos", NULL};
+static const char *const k_platform_status[] = {"supported", "untested", "unsupported", NULL};
+static const char *const k_severity[] = {"high", "medium", "low", NULL};
+static const char *const k_v3_fields[] = {"platforms", "tests", "known_issues", NULL};
+
+/* ID wie TD-05: Grossbuchstaben, Bindestrich, Ziffern. */
+static bool is_issue_id(const char *text)
+{
+    const char *p = text;
+    if (!isupper((unsigned char)*p))
+        return false;
+    while (isupper((unsigned char)*p))
+        p++;
+    if (*p++ != '-' || !isdigit((unsigned char)*p))
+        return false;
+    while (isdigit((unsigned char)*p))
+        p++;
+    return *p == '\0';
+}
+
+/* Liest die IDs aus der ersten Spalte der Tabellen in TECH_DEBT.md ("| TD-05 | ..."). */
+static void load_tech_debt(Ctx *c)
+{
+    size_t length = 0;
+    char *text;
+    char *line;
+
+    c->tech_debt_loaded = true;
+    if (c->opt->tech_debt == NULL)
+        return;
+    text = read_file(c->opt->tech_debt, &length);
+    if (text == NULL)
+    {
+        diag_error(&c->diag, c->opt->tech_debt, 0, "META-IO", "Datei kann nicht gelesen werden");
+        return;
+    }
+    line = text;
+    while (line != NULL && *line != '\0')
+    {
+        char *next = strchr(line, '\n');
+        if (next != NULL)
+            *next++ = '\0';
+        if (line[0] == '|')
+        {
+            char *start = line + 1;
+            char *end;
+            while (*start == ' ')
+                start++;
+            end = strchr(start, '|');
+            if (end != NULL)
+            {
+                while (end > start && (end[-1] == ' ' || end[-1] == '\r'))
+                    end--;
+                *end = '\0';
+                if (is_issue_id(start) && !sl_contains(&c->tech_debt_ids, start))
+                    sl_add(&c->tech_debt_ids, start);
+            }
+        }
+        line = next;
+    }
+    free(text);
+}
+
+static void check_platforms(Ctx *c, const JsonValue *v, const char *name)
+{
+    size_t i;
+    if (v->type != JSON_OBJECT || v->count == 0)
+    {
+        diag_error(&c->diag, c->file, line_of(v), "META-PLATFORM",
+                   "%s: \"platforms\" muss ein nicht leeres Objekt sein", name);
+        return;
+    }
+    for (i = 0; i < v->count; i++)
+    {
+        const JsonValue *status = v->items[i];
+        if (!in_set(v->keys[i], k_platforms))
+            diag_error(&c->diag, c->file, line_of(status), "META-PLATFORM",
+                       "%s: unbekannte Plattform \"%s\" (windows, linux, macos)", name, v->keys[i]);
+        else if (status->type != JSON_STRING || !in_set(status->text, k_platform_status))
+            diag_error(&c->diag, c->file, line_of(status), "META-PLATFORM",
+                       "%s: Plattform \"%s\" hat keinen erlaubten Wert (supported, untested, unsupported)", name,
+                       v->keys[i]);
+    }
+}
+
+static void check_tests(Ctx *c, const JsonValue *v, const char *name)
+{
+    StrList tests;
+    size_t i;
+
+    if (v->type != JSON_ARRAY || v->count == 0)
+    {
+        diag_error(&c->diag, c->file, line_of(v), "META-SCHEMA",
+                   "%s: \"tests\" muss ein nicht leeres Array sein", name);
+        return;
+    }
+    sl_init(&tests);
+    string_array(c, v, name, "tests", &tests);
+    for (i = 0; i < tests.count; i++)
+        if (!sl_contains(&c->opt->known_tests, tests.items[i]))
+            diag_error(&c->diag, c->file, line_of(v), "META-TEST",
+                       "%s: Test \"%s\" ist in CTest nicht registriert", name, tests.items[i]);
+    sl_free(&tests);
+}
+
+static void check_known_issues(Ctx *c, const JsonValue *v, const char *name)
+{
+    size_t i;
+    size_t k;
+
+    if (v->type != JSON_ARRAY)
+    {
+        diag_error(&c->diag, c->file, line_of(v), "META-SCHEMA", "%s: \"known_issues\" muss ein Array sein", name);
+        return;
+    }
+    if (!c->tech_debt_loaded)
+        load_tech_debt(c);
+    for (i = 0; i < v->count; i++)
+    {
+        const JsonValue *issue = v->items[i];
+        const char *id;
+        if (issue->type != JSON_OBJECT)
+        {
+            diag_error(&c->diag, c->file, line_of(issue), "META-SCHEMA",
+                       "%s: Eintrag in \"known_issues\" ist kein Objekt", name);
+            continue;
+        }
+        for (k = 0; k < issue->count; k++)
+            if (strcmp(issue->keys[k], "id") != 0 && strcmp(issue->keys[k], "severity") != 0 &&
+                strcmp(issue->keys[k], "summary") != 0)
+                diag_error(&c->diag, c->file, line_of(issue->items[k]), "META-SCHEMA",
+                           "%s: unbekanntes Feld \"%s\" in \"known_issues\"", name, issue->keys[k]);
+        check_enum_field(c, issue, "severity", name, k_severity, false);
+        req_string(c, issue, "summary", name, true);
+        id = req_string(c, issue, "id", name, true);
+        if (id == NULL)
+            continue;
+        if (!is_issue_id(id))
+            diag_error(&c->diag, c->file, line_of(json_get(issue, "id")), "META-ISSUE",
+                       "%s: \"%s\" ist keine gueltige ID (Form TD-05)", name, id);
+        else if (c->opt->tech_debt == NULL)
+            diag_error(&c->diag, c->file, line_of(json_get(issue, "id")), "META-ISSUE",
+                       "%s: \"%s\" kann nicht geprueft werden (--tech-debt fehlt)", name, id);
+        else if (!sl_contains(&c->tech_debt_ids, id))
+            diag_error(&c->diag, c->file, line_of(json_get(issue, "id")), "META-ISSUE",
+                       "%s: \"%s\" steht nicht in %s", name, id, c->opt->tech_debt);
+    }
+}
+
+static void check_v3_fields(Ctx *c, const JsonValue *fn, const char *name)
+{
+    const JsonValue *v;
+    size_t i;
+
+    if (c->schema_version != 3)
+    {
+        for (i = 0; k_v3_fields[i] != NULL; i++)
+            if ((v = json_get(fn, k_v3_fields[i])) != NULL)
+                diag_error(&c->diag, c->file, line_of(v), "META-SCHEMA",
+                           "%s: \"%s\" gibt es erst ab \"schema_version\": 3", name, k_v3_fields[i]);
+        return;
+    }
+    if ((v = json_get(fn, "platforms")) != NULL)
+        check_platforms(c, v, name);
+    if ((v = json_get(fn, "tests")) != NULL)
+        check_tests(c, v, name);
+    if ((v = json_get(fn, "known_issues")) != NULL)
+        check_known_issues(c, v, name);
+}
+
 static void check_function(Ctx *c, const JsonValue *fn, const StrList *headers, StrList *seen,
                            const StrList *examples)
 {
@@ -529,6 +706,7 @@ static void check_function(Ctx *c, const JsonValue *fn, const StrList *headers, 
 
     check_enum_field(c, fn, "thread_safety", name, k_thread_safety, false);
     check_enum_field(c, fn, "stability", name, k_stability, false);
+    check_v3_fields(c, fn, name);
     since = req_string(c, fn, "since", name, true);
     if (since != NULL && !meta_is_semver(since))
         diag_error(&c->diag, c->file, line_of(json_get(fn, "since")), "META-VERSION",
@@ -957,6 +1135,7 @@ int meta_check(const CheckOptions *options)
     sl_init(&c.status_codes);
     sl_init(&c.categories);
     sl_init(&c.known_functions);
+    sl_init(&c.tech_debt_ids);
     sl_init(&headers);
     sl_init(&seen);
     sl_init(&examples);
@@ -1011,6 +1190,7 @@ int meta_check(const CheckOptions *options)
     sl_free(&c.status_codes);
     sl_free(&c.categories);
     sl_free(&c.known_functions);
+    sl_free(&c.tech_debt_ids);
     json_free(c.lib);
     return c.diag.errors == 0 ? 0 : 1;
 }

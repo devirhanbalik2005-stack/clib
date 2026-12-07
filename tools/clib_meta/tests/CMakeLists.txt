@@ -5,7 +5,7 @@ set(FIX "${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 set(CORE_JSON "${PROJECT_SOURCE_DIR}/libs/core/library.json")
 set(CATEGORIES "${PROJECT_SOURCE_DIR}/schemas/categories.json")
 set(OUT "${CMAKE_CURRENT_BINARY_DIR}/out")
-file(MAKE_DIRECTORY "${OUT}")
+file(MAKE_DIRECTORY "${OUT}" "${OUT}/v1_from_v2" "${OUT}/v1_from_v3")
 
 # ---- Unit-Tests der Bausteine ----------------------------------------------
 foreach(unit json cscan registry)
@@ -33,11 +33,16 @@ set(META_FIXTURE_ARGS
     --public-header include/clib/fixture.h
     --scan include/clib/fixture.h
     --scan src/fixture.c)
+# Schema v3: bekannte CTest-Namen und TECH_DEBT.md der Testbibliothek
+set(META_FIXTURE_V3_ARGS
+    --test example.fixture.demo
+    --test meta.fixture.check
+    --tech-debt "${FIX}/TECH_DEBT.md")
 
 # meta_case(<name> <library.json> <erwartetes Muster> [weitere Argumente...])
 function(meta_case name json pattern)
     add_test(NAME meta_tool.${name}
-        COMMAND clib_meta check --library "${json}" ${META_FIXTURE_ARGS} ${ARGN})
+        COMMAND clib_meta check --library "${json}" ${META_FIXTURE_ARGS} ${META_FIXTURE_V3_ARGS} ${ARGN})
     set_tests_properties(meta_tool.${name} PROPERTIES
         LABELS meta
         PASS_REGULAR_EXPRESSION "${pattern}")
@@ -70,6 +75,42 @@ foreach(rule
     meta_case(reject.${_case} "${FIX}/cases/${_case}.json" "\\[${rule}\\]")
     unset(_case)
 endforeach()
+
+# ---- Schema v3 (platforms, tests, known_issues) ------------------------------------
+meta_case(accept.v3_good "${FIX}/cases/v3_good.json" "fixture: 3 Funktionen, 2 Typen, 0 Fehler")
+foreach(rule
+        v3_unknown_test        "\\[META-TEST\\].*fixture.test_gibt_es_nicht"
+        v3_unknown_issue       "\\[META-ISSUE\\].*TD-99"
+        v3_bad_issue_id        "\\[META-ISSUE\\].*td5"
+        v3_bad_platform        "\\[META-PLATFORM\\].*freebsd"
+        v3_bad_platform_value  "\\[META-PLATFORM\\].*macos"
+        v3_empty_platforms     "\\[META-PLATFORM\\]"
+        v3_bad_severity        "\\[META-SCHEMA\\].*severity"
+        v3_issue_extra_field   "\\[META-SCHEMA\\].*status"
+        v3_empty_tests         "\\[META-SCHEMA\\].*tests"
+        v3_fields_in_v2        "\\[META-SCHEMA\\].*erst ab"
+        schema_version_4       "\\[META-SCHEMA\\].*schema_version")
+    if(NOT DEFINED _case)
+        set(_case "${rule}")
+        continue()
+    endif()
+    meta_case(reject.${_case} "${FIX}/cases/${_case}.json" "${rule}")
+    unset(_case)
+endforeach()
+# Ohne --tech-debt kann known_issues nicht geprueft werden: Fehler statt Annahme.
+add_test(NAME meta_tool.reject.v3_issue_without_tech_debt
+    COMMAND clib_meta check --library "${FIX}/cases/v3_good.json" ${META_FIXTURE_ARGS}
+            --test example.fixture.demo --test meta.fixture.check)
+set_tests_properties(meta_tool.reject.v3_issue_without_tech_debt PROPERTIES
+    LABELS meta
+    PASS_REGULAR_EXPRESSION "\\[META-ISSUE\\].*--tech-debt fehlt")
+# Ohne --test sind genannte Tests unbekannt.
+add_test(NAME meta_tool.reject.v3_tests_without_ctest_names
+    COMMAND clib_meta check --library "${FIX}/cases/v3_good.json" ${META_FIXTURE_ARGS}
+            --tech-debt "${FIX}/TECH_DEBT.md")
+set_tests_properties(meta_tool.reject.v3_tests_without_ctest_names PROPERTIES
+    LABELS meta
+    PASS_REGULAR_EXPRESSION "\\[META-TEST\\]")
 
 meta_case(reject.include_not_in_depends "${FIX}/good/library.json" "\\[META-INCLUDE\\]"
     --scan ../extra/bad_include.c)

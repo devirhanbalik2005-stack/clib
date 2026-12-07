@@ -530,7 +530,13 @@ int meta_registry(const RegistryOptions *options)
             copy_field(v1, lib, "description");
             json_set(v1, "function_count", json_new_int(fns != NULL ? (long long)fns->count : 0));
             sb_init(&note);
-            sb_printf(&note, "Erzeugt von clib_meta %s aus %s/library.json (Schema v2).", CLIB_META_VERSION, dir);
+            {
+                /* Fuer Schema v2 bleibt der Text exakt wie bisher (v1-Ausgabe byte-gleich). */
+                const JsonValue *sv = json_get(lib, "schema_version");
+                int schema = (sv != NULL && json_is_integer(sv) && sv->number == 3.0) ? 3 : 2;
+                sb_printf(&note, "Erzeugt von clib_meta %s aus %s/library.json (Schema v%d).", CLIB_META_VERSION,
+                          dir, schema);
+            }
             json_append(v1_notes, json_new_string(note.data));
             sb_free(&note);
             json_set(v1, "integration_notes", v1_notes);

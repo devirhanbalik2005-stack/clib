@@ -109,6 +109,85 @@ CLIB_TEST(gen_check_writes_compilable_assertions)
     free(text);
 }
 
+/* Erzeugt Registry und v1-Datei fuer genau eine Bibliothek (core als Abhaengigkeit). */
+static int registry_for(const char *library_json, const char *v1_dir, const char *output)
+{
+    RegistryOptions o;
+    int rc;
+    memset(&o, 0, sizeof o);
+    sl_init(&o.library_jsons);
+    sl_init(&o.source_dirs);
+    sl_add(&o.library_jsons, META_TEST_CORE_JSON);
+    sl_add(&o.source_dirs, "libs/core");
+    sl_add(&o.library_jsons, library_json);
+    sl_add(&o.source_dirs, "tools/fixture");
+    o.output = output;
+    o.v1_dir = v1_dir;
+    o.clib_version = "1.2.3";
+    rc = meta_registry(&o);
+    sl_free(&o.library_jsons);
+    sl_free(&o.source_dirs);
+    return rc;
+}
+
+/* Ersetzt das erste Vorkommen von from durch to (gleiche Laenge). */
+static void replace_once(char *text, const char *from, const char *to)
+{
+    char *p = strstr(text, from);
+    if (p != NULL && strlen(from) == strlen(to))
+        memcpy(p, to, strlen(to));
+}
+
+CLIB_TEST(registry_v3_fields_pass_through_and_v1_is_unchanged)
+{
+    char dir_v2[1024];
+    char dir_v3[1024];
+    char out_v2[1024];
+    char out_v3[1024];
+    char path[1100];
+    char *v1_from_v2;
+    char *v1_from_v3;
+    size_t len_v2 = 0;
+    size_t len_v3 = 0;
+    JsonValue *reg;
+    const JsonValue *fn;
+
+    snprintf(dir_v2, sizeof dir_v2, "%s/v1_from_v2", META_TEST_OUT);
+    snprintf(dir_v3, sizeof dir_v3, "%s/v1_from_v3", META_TEST_OUT);
+    snprintf(out_v2, sizeof out_v2, "%s/v3_compare_v2.json", META_TEST_OUT);
+    snprintf(out_v3, sizeof out_v3, "%s/v3_compare_v3.json", META_TEST_OUT);
+    /* Die Ordner legt CMake an (tools/clib_meta/tests/CMakeLists.txt). */
+    CLIB_ASSERT_EQ_INT(registry_for(META_TEST_FIXTURES "/good/library.json", dir_v2, out_v2), 0);
+    CLIB_ASSERT_EQ_INT(registry_for(META_TEST_FIXTURES "/cases/v3_good.json", dir_v3, out_v3), 0);
+
+    /* Die neuen Felder stehen in der Registry (Schema v2 der Registry-Datei). */
+    reg = load(out_v3);
+    CLIB_ASSERT_NOT_NULL(reg);
+    fn = find_function(reg, "fixture::Fixture_Add");
+    CLIB_ASSERT_NOT_NULL(fn);
+    CLIB_EXPECT_EQ_STR(json_get_string(json_get(fn, "platforms"), "macos"), "untested");
+    CLIB_EXPECT_EQ_STR(json_get(fn, "tests")->items[0]->text, "example.fixture.demo");
+    CLIB_EXPECT_EQ_STR(json_get_string(json_get(fn, "known_issues")->items[0], "id"), "TD-01");
+    json_free(reg);
+
+    /* v1: bis auf die Angabe der Schemaversion im Hinweis byte-gleich zur v2-Quelle. */
+    snprintf(path, sizeof path, "%s/fixture_registry.json", dir_v2);
+    v1_from_v2 = read_file(path, &len_v2);
+    snprintf(path, sizeof path, "%s/fixture_registry.json", dir_v3);
+    v1_from_v3 = read_file(path, &len_v3);
+    CLIB_ASSERT_NOT_NULL(v1_from_v2);
+    CLIB_ASSERT_NOT_NULL(v1_from_v3);
+    CLIB_EXPECT_TRUE(strstr(v1_from_v2, "(Schema v2).") != NULL);
+    CLIB_EXPECT_TRUE(strstr(v1_from_v3, "(Schema v3).") != NULL);
+    CLIB_EXPECT_TRUE(strstr(v1_from_v3, "platforms") == NULL);
+    CLIB_EXPECT_TRUE(strstr(v1_from_v3, "known_issues") == NULL);
+    replace_once(v1_from_v3, "(Schema v3).", "(Schema v2).");
+    CLIB_EXPECT_EQ_UINT(len_v3, len_v2);
+    CLIB_EXPECT_TRUE(len_v2 == len_v3 && memcmp(v1_from_v2, v1_from_v3, len_v2) == 0);
+    free(v1_from_v2);
+    free(v1_from_v3);
+}
+
 CLIB_TEST(semver)
 {
     CLIB_EXPECT_TRUE(meta_is_semver("0.1.0"));
@@ -124,5 +203,6 @@ CLIB_TEST(semver)
 CLIB_TEST_MAIN(
     CLIB_TEST_ENTRY(registry_orders_merges_and_exports_v1),
     CLIB_TEST_ENTRY(gen_check_writes_compilable_assertions),
+    CLIB_TEST_ENTRY(registry_v3_fields_pass_through_and_v1_is_unchanged),
     CLIB_TEST_ENTRY(semver)
 )
